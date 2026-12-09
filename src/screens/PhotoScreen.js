@@ -15,7 +15,10 @@ export default function Photo({ navigation }) {
   };
   const finish = () => navigation.canGoBack() && navigation.goBack();
   const saveIt = async () => {
-    try { setBusy(true); const url = await profilePhotoDataUrl(asset); await save({ photoURL: url, photoStepDone: true }); finish(); }
+    try {
+      setBusy(true); const url = await profilePhotoDataUrl(asset); await save({ photoURL: url, photoStepDone: true });
+      setAsset(null); Alert.alert('Photo saved', 'Your profile photo has been updated.'); finish();
+    }
     catch (e) { Alert.alert('Upload failed', e.message); } finally { setBusy(false); }
   };
   if (denied) return <PermissionDenied kind="photos" altLabel="Take a photo with the camera instead" onAlt={() => { setDenied(false); choose(takePhoto); }} />;
