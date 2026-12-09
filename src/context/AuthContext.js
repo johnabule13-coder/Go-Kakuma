@@ -50,15 +50,23 @@ export function AuthProvider({ children }) {
     const off = onAuthStateChanged(auth, async u => {
       unsub(); setUser(u || null);
       if (!u) return setProfile(null);
-      const ref = doc(db, 'users', u.uid);
-      if (!(await getDoc(ref)).exists()) {
-        const role = pendingGoogleRole.current || (await AsyncStorage.getItem('pendingRole')) || 'passenger';
-        pendingGoogleRole.current = null;
-        const name = (await AsyncStorage.getItem('pendingName')) || u.displayName || '';
-        await setDoc(ref, { role, name, email: u.email || '', photoURL: u.photoURL || null, ratingSum: 0, ratingCount: 0,
-          settings: { shareTrip: true, notifications: true }, createdAt: serverTimestamp() });
+      try {
+        const ref = doc(db, 'users', u.uid);
+        if (!(await getDoc(ref)).exists()) {
+          const role = pendingGoogleRole.current || (await AsyncStorage.getItem('pendingRole')) || 'passenger';
+          pendingGoogleRole.current = null;
+          const name = (await AsyncStorage.getItem('pendingName')) || u.displayName || '';
+          await setDoc(ref, { role, name, email: u.email || '', photoURL: u.photoURL || null, ratingSum: 0, ratingCount: 0,
+            settings: { shareTrip: true, notifications: true }, createdAt: serverTimestamp() });
+        }
+        unsub = onSnapshot(ref, s => setProfile({ uid: u.uid, ...s.data() }), e => {
+          alert(`Could not load your profile: ${e.message}`);
+          signOut(auth);
+        });
+      } catch (e) {
+        alert(`Signed in, but could not set up your profile: ${e.message}\n\nCheck that Firestore is created and its security rules are published.`);
+        signOut(auth);
       }
-      unsub = onSnapshot(ref, s => setProfile({ uid: u.uid, ...s.data() }));
     });
     return () => { off(); unsub(); };
   }, []);
