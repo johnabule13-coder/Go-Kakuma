@@ -13,11 +13,10 @@ const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 
 function GoogleSignInHandler({ onPromptReady }) {
-  const env = process.env;
   const [, response, promptAsync] = Google.useIdTokenAuthRequest({
-    webClientId: env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    androidClientId: env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    iosClientId: env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   });
 
   useEffect(() => {
@@ -40,10 +39,9 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [googlePromptAsync, setGooglePromptAsync] = useState(null);
   const pendingGoogleRole = useRef(null);
-  const env = process.env;
-  const googleClientId = Platform.OS === 'web' ? env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN
-    : Platform.OS === 'android' ? env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
-      : Platform.OS === 'ios' ? env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID : undefined;
+  const googleClientId = Platform.OS === 'web' ? process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN
+    : Platform.OS === 'android' ? process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
+      : Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID : undefined;
   const googleSignInReady = Platform.OS === 'web' ? Boolean(googleClientId) : Boolean(googlePromptAsync);
   const onPromptReady = useCallback(promptAsync => setGooglePromptAsync(() => promptAsync), []);
 
