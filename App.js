@@ -1,3 +1,4 @@
+import './src/webAlert';
 import React from 'react';
 import { ActivityIndicator, View, Text } from 'react-native';
 import { NavigationContainer, DarkTheme } from '@react-navigation/native';

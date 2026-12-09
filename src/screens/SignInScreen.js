@@ -13,7 +13,10 @@ export default function SignIn() {
   const set = k => v => setF({ ...f, [k]: v });
   const continueWithGoogle = async () => {
     try { await signInGoogle(role); }
-    catch (e) { Alert.alert('Could not continue with Google', e.message); }
+    catch (e) {
+      if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return;
+      Alert.alert('Could not continue with Google', e.message);
+    }
   };
   const go = async () => {
     try { mode === 'register' ? await signUpEmail(f.name, f.email, f.pw, role) : await signInEmail(f.email, f.pw); }
