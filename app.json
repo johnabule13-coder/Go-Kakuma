@@ -44,9 +44,7 @@
           "photosPermission": "GO KAKUMA needs access to your photos so you can choose a profile picture."
         }
       ],
-      "expo-asset",
-      "expo-font",
-      "expo-web-browser"
+      "expo-asset"
     ]
   }
 }
