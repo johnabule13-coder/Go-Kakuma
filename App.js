@@ -1,6 +1,7 @@
 import './src/webAlert';
 import React from 'react';
 import { ActivityIndicator, View, Text } from 'react-native';
+import { FontAwesome } from '@expo/vector-icons';
 import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -28,7 +29,12 @@ import SOS from './src/screens/SOSScreen';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, primary: C.orange, border: C.border } };
-const tabOpts = { headerShown: false, tabBarActiveTintColor: C.orange, tabBarInactiveTintColor: C.muted, tabBarStyle: { backgroundColor: C.bg, borderTopColor: C.border } };
+const TAB_ICONS = { Ride: 'map-marker', Online: 'toggle-on', Earnings: 'money', History: 'history', Profile: 'user' };
+const tabOpts = ({ route }) => ({
+  headerShown: false, tabBarActiveTintColor: C.orange, tabBarInactiveTintColor: C.muted,
+  tabBarStyle: { backgroundColor: C.bg, borderTopColor: C.border },
+  tabBarIcon: ({ color, size }) => <FontAwesome name={TAB_ICONS[route.name] || 'circle'} size={size} color={color} />,
+});
 
 const PassengerTabs = () => (
   <Tab.Navigator screenOptions={tabOpts}>

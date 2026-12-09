@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, View, Text, TouchableOpacity } from 'react-native';
+import { Alert, Linking, Platform, View, Text, TouchableOpacity } from 'react-native';
 import * as Location from 'expo-location';
 import { Screen, H1, Muted, Btn, Field, Card } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -14,14 +14,16 @@ export default function Request({ navigation }) {
   const [pickup, setPickup] = useState(''); const [dest, setDest] = useState(''); const [fare, setFare] = useState(100);
   const [active, setActive] = useState(null); const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const p = await Location.getForegroundPermissionsAsync();
+  const loadLocation = async ask => {
+    try {
+      let p = await Location.getForegroundPermissionsAsync();
+      if (!p.granted && ask) p = await Location.requestForegroundPermissionsAsync();
       if (!p.granted) return setLocOff(true);
       const l = await Location.getCurrentPositionAsync({});
       setCoords({ lat: l.coords.latitude, lng: l.coords.longitude }); setLocOff(false);
-    })();
-  }, []);
+    } catch (e) { setLocOff(true); }
+  };
+  useEffect(() => { loadLocation(false); }, []);
   useEffect(() => watchMyRides(profile.uid, 'passengerId', r => setActive(r.find(x => ACTIVE.includes(x.status)) || null)), []);
 
   const find = async () => {
@@ -41,7 +43,9 @@ export default function Request({ navigation }) {
         <Card accent><Text style={{ color: C.orange, fontWeight: '800' }}>You have a ride in progress. Tap to open it.</Text></Card></TouchableOpacity>}
       {locOff && <Card><Text style={{ color: C.danger, fontWeight: '800' }}>Location is off</Text>
         <Muted>Turn it on to find nearby riders, or type your pickup below.</Muted>
-        <Btn kind="text" title="Open settings" onPress={() => Linking.openSettings()} /></Card>}
+        {Platform.OS === 'web'
+          ? <Btn kind="text" title="Turn on location" onPress={() => loadLocation(true)} />
+          : <Btn kind="text" title="Open settings" onPress={() => Linking.openSettings()} />}</Card>}
       <Field label="Pickup" placeholder={coords ? 'Using my current location' : 'Type your pickup point'} value={pickup} onChangeText={setPickup} />
       <Field label="Destination" placeholder="Where are you going?" value={dest} onChangeText={setDest} />
       <Card accent style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
