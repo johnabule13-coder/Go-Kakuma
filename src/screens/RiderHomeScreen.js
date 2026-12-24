@@ -6,12 +6,13 @@ import { useAuth } from '../context/AuthContext';
 import { watchRequests, acceptRide, rejectRide, watchMyRides } from '../services/rides';
 import { km } from '../services/geo';
 import { startPublishing, ensureLocationPermission } from '../services/presence';
+import { setTracking } from '../services/backgroundLocation';
 import { C } from '../theme';
 
 const ACTIVE = ['accepted', 'arrived', 'in_progress'];
 export default function RiderHome({ navigation }) {
   const { profile } = useAuth();
-  const [online, setOnline] = useState(false); const [reqs, setReqs] = useState([]); const [me, setMe] = useState(null); const [active, setActive] = useState(null);
+  const [online, setOnline] = useState(false); const [bg, setBg] = useState(false); const [reqs, setReqs] = useState([]); const [me, setMe] = useState(null); const [active, setActive] = useState(null);
 
   useEffect(() => watchMyRides(profile.uid, 'riderId', r => setActive(r.find(x => ACTIVE.includes(x.status)) || null)), []);
   useEffect(() => {
@@ -21,18 +22,22 @@ export default function RiderHome({ navigation }) {
     return watchRequests(setReqs);
   }, [online]);
   // while online, share this rider's position with passengers every 40 seconds
+  // (in-page timer; on Android the background service does this instead once permitted)
   useEffect(() => {
-    if (!online) return;
+    if (!online || bg) return;
     return startPublishing(profile.uid);
-  }, [online]);
+  }, [online, bg]);
+  // opening the app starts offline; a trip in progress keeps its own tracking
+  useEffect(() => { setTracking(profile.uid, { online: false }); }, []);
 
   const goOnline = async value => {
-    if (!value) return setOnline(false);
+    if (!value) { setOnline(false); setBg(false); setTracking(profile.uid, { online: false }); return; }
     try {
       if (!(await ensureLocationPermission())) {
         return Alert.alert('Location needed', 'Allow location access so passengers can see you nearby. You can change this in your browser or phone settings.');
       }
-      setOnline(true);
+      const r = await setTracking(profile.uid, { online: true });
+      setBg(r.background); setOnline(true);
     } catch (e) { Alert.alert('Could not go online', e.message); }
   };
 

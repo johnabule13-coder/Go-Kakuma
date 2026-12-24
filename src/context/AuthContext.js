@@ -7,6 +7,7 @@ import { onAuthStateChanged, signInWithCredential, GoogleAuthProvider, createUse
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { stopTracking } from '../services/backgroundLocation';
 
 WebBrowser.maybeCompleteAuthSession();
 const Ctx = createContext(null);
@@ -92,7 +93,10 @@ export function AuthProvider({ children }) {
       await updateProfile(c.user, { displayName: name });
     },
     signInEmail: (email, pw) => signInWithEmailAndPassword(auth, email.trim(), pw),
-    logout: () => signOut(auth),
+    logout: async () => {
+      try { if (user) await stopTracking(user.uid); } catch {}
+      return signOut(auth);
+    },
     save: patch => updateDoc(doc(db, 'users', user.uid), patch),
   };
   return <Ctx.Provider value={value}>
