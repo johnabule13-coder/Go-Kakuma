@@ -5,6 +5,7 @@ import { Screen, H1, Muted, Btn, Field, Card } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import RideMap from '../components/RideMap';
 import { createRide, watchMyRides } from '../services/rides';
+import { watchNearbyRiders, NEARBY_KM } from '../services/presence';
 import { C } from '../theme';
 
 const ACTIVE = ['requested', 'accepted', 'arrived', 'in_progress'];
@@ -25,6 +26,9 @@ export default function Request({ navigation }) {
   };
   useEffect(() => { loadLocation(false); }, []);
   useEffect(() => watchMyRides(profile.uid, 'passengerId', r => setActive(r.find(x => ACTIVE.includes(x.status)) || null)), []);
+  const [riders, setRiders] = useState([]);
+  const hasCoords = Boolean(coords);
+  useEffect(() => (hasCoords ? watchNearbyRiders(coords, setRiders) : undefined), [hasCoords]);
 
   const find = async () => {
     if (!dest.trim()) return Alert.alert('Destination', 'Where are you going?');
@@ -38,7 +42,8 @@ export default function Request({ navigation }) {
   return (
     <Screen>
       <H1 a="Where" b="to?" />
-      {coords && <RideMap pickup={coords} height={180} />}
+      {coords && <RideMap pickup={coords} riders={riders} height={180} />}
+      {coords && <Muted>{riders.length ? `${riders.length} rider${riders.length > 1 ? 's' : ''} online within ${NEARBY_KM} km` : 'No riders online nearby right now'}</Muted>}
       {active && <TouchableOpacity onPress={() => navigation.navigate('RideDetail', { id: active.id })}>
         <Card accent><Text style={{ color: C.orange, fontWeight: '800' }}>You have a ride in progress. Tap to open it.</Text></Card></TouchableOpacity>}
       {locOff && <Card><Text style={{ color: C.danger, fontWeight: '800' }}>Location is off</Text>

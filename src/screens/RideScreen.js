@@ -8,6 +8,7 @@ import { StateView } from '../components/StateView';
 import RideMap from '../components/RideMap';
 import { useAuth } from '../context/AuthContext';
 import { watchRide, setStatus, raiseFare, retryRide, updateRiderLocation, rate } from '../services/rides';
+import { ensureLocationPermission } from '../services/presence';
 import { C } from '../theme';
 
 const LABEL = { requested: 'Looking for a rider', accepted: 'Rider accepted', arrived: 'Rider has arrived', in_progress: 'Trip in progress', completed: 'Trip complete', cancelled: 'Cancelled' };
@@ -34,7 +35,7 @@ export default function Ride({ route, navigation }) {
     let sub;
     (async () => {
       try {
-        const p = await Location.getForegroundPermissionsAsync(); if (!p.granted) return;
+        const granted = await ensureLocationPermission(); if (!granted) return;
         sub = await Location.watchPositionAsync({ distanceInterval: 20 },
           l => updateRiderLocation(route.params.id, { lat: l.coords.latitude, lng: l.coords.longitude }));
       } catch {}

@@ -13,7 +13,7 @@ const DARK = [
 const ll = p => ({ latitude: p.lat, longitude: p.lng });
 
 // pickup and rider are { lat, lng }. Shows both pins and keeps them in view.
-export default function RideMap({ pickup, rider, height = 220 }) {
+export default function RideMap({ pickup, rider, riders = [], height = 220 }) {
   const ref = useRef(null);
   const pts = [pickup, rider].filter(p => p && p.lat != null);
   const key = pts.map(p => `${p.lat},${p.lng}`).join('|');
@@ -27,6 +27,7 @@ export default function RideMap({ pickup, rider, height = 220 }) {
         initialRegion={{ ...ll(pts[0]), latitudeDelta: 0.02, longitudeDelta: 0.02 }}>
         {pickup?.lat != null && <Marker coordinate={ll(pickup)} title="Pickup" pinColor="#FFFFFF" />}
         {rider?.lat != null && <Marker coordinate={ll(rider)} title="Rider" pinColor="#FF6B00" />}
+        {riders.map(r => <Marker key={r.id} coordinate={ll(r)} title="Boda rider nearby" pinColor="#FF6B00" opacity={0.7} />)}
       </MapView>
     </View>
   );

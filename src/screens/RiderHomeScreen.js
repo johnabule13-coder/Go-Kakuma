@@ -5,6 +5,7 @@ import { Screen, H1, Muted, Btn, Card, Toggle, Avatar } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { watchRequests, acceptRide, rejectRide, watchMyRides } from '../services/rides';
 import { km } from '../services/geo';
+import { startPublishing, ensureLocationPermission } from '../services/presence';
 import { C } from '../theme';
 
 const ACTIVE = ['accepted', 'arrived', 'in_progress'];
@@ -19,6 +20,21 @@ export default function RiderHome({ navigation }) {
       if (p.granted) { const l = await Location.getCurrentPositionAsync({}); setMe({ lat: l.coords.latitude, lng: l.coords.longitude }); } })();
     return watchRequests(setReqs);
   }, [online]);
+  // while online, share this rider's position with passengers every 40 seconds
+  useEffect(() => {
+    if (!online) return;
+    return startPublishing(profile.uid);
+  }, [online]);
+
+  const goOnline = async value => {
+    if (!value) return setOnline(false);
+    try {
+      if (!(await ensureLocationPermission())) {
+        return Alert.alert('Location needed', 'Allow location access so passengers can see you nearby. You can change this in your browser or phone settings.');
+      }
+      setOnline(true);
+    } catch (e) { Alert.alert('Could not go online', e.message); }
+  };
 
   const visible = reqs.filter(r => r.passengerId !== profile.uid && !(r.rejectedBy || []).includes(profile.uid))
     .map(r => ({ ...r, away: km(me, r.pickup) })).filter(r => r.away === null || r.away <= 5);
@@ -29,7 +45,7 @@ export default function RiderHome({ navigation }) {
   return (
     <Screen>
       <H1 a="Rider" b="mode" />
-      <Toggle label={online ? 'You are online' : 'You are offline'} value={online} onChange={setOnline} />
+      <Toggle label={online ? 'You are online' : 'You are offline'} value={online} onChange={goOnline} />
       {active && <TouchableOpacity onPress={() => navigation.navigate('RideDetail', { id: active.id })}>
         <Card accent><Text style={{ color: C.orange, fontWeight: '800' }}>Current ride with {active.passengerName}. Tap to open.</Text></Card></TouchableOpacity>}
       {online && !visible.length && <Muted>No requests nearby right now. Stay online.</Muted>}
