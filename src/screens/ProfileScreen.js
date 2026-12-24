@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
 import { Alert, View, Text } from 'react-native';
 import { Screen, Muted, Btn, Field, Avatar } from '../components/ui';
+import LegalLinks from '../components/LegalLinks';
 import { useAuth } from '../context/AuthContext';
 import { C } from '../theme';
 
 export default function Profile({ navigation }) {
-  const { profile, save, logout } = useAuth();
+  const { profile, save, logout, deleteAccount } = useAuth();
+  const confirmDelete = () => Alert.alert(
+    'Delete your account?',
+    'This permanently deletes your profile and sign-in account. Trip records may be kept for a limited time for safety and legal reasons. This cannot be undone.',
+    [{ text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        try { await deleteAccount(); } catch (e) { Alert.alert('Could not delete account', e.message); }
+      } }]);
   const [bio, setBio] = useState(profile.bio || ''); const [phone, setPhone] = useState(profile.phone || ''); const [tc, setTc] = useState(profile.trustedContact || '');
   const rating = profile.ratingCount ? `★ ${(profile.ratingSum / profile.ratingCount).toFixed(1)} (${profile.ratingCount})` : 'No ratings yet';
   return (
@@ -23,6 +31,9 @@ export default function Profile({ navigation }) {
       <Btn title="Save changes" onPress={async () => { await save({ bio: bio.trim(), phone, trustedContact: tc.replace(/\D/g, '') }); Alert.alert('Saved'); }} />
       <Btn kind="ghost" title="Settings" onPress={() => navigation.navigate('Settings')} />
       <Btn kind="outline" title="Log out" onPress={logout} />
+      <Btn kind="text" title="Delete my account" onPress={confirmDelete} />
+      <LegalLinks style={{ marginTop: 6 }} />
+      <Muted style={{ textAlign: 'center', fontSize: 12 }}>Terms accepted: version {profile.termsVersion || '—'}</Muted>
     </Screen>
   );
 }

@@ -9,7 +9,6 @@ import RideMap from '../components/RideMap';
 import { useAuth } from '../context/AuthContext';
 import { watchRide, setStatus, raiseFare, retryRide, updateRiderLocation, rate } from '../services/rides';
 import { ensureLocationPermission } from '../services/presence';
-import { setTracking } from '../services/backgroundLocation';
 import { C } from '../theme';
 
 const LABEL = { requested: 'Looking for a rider', accepted: 'Rider accepted', arrived: 'Rider has arrived', in_progress: 'Trip in progress', completed: 'Trip complete', cancelled: 'Cancelled' };
@@ -30,26 +29,19 @@ export default function Ride({ route, navigation }) {
     return () => clearInterval(t);
   }, [status]);
 
-  // rider: share live location with the passenger during the ride
+  // rider: share live location with the passenger while the app is open during the ride
   useEffect(() => {
     if (!isRider || !live) return;
     let sub; let cancelled = false;
     (async () => {
       try {
-        const granted = await ensureLocationPermission(); if (!granted) return;
-        // On Android a background service keeps sharing with the screen off; elsewhere use an in-app watcher.
-        const { background } = await setTracking(profile.uid, { rideId: route.params.id });
-        if (background || cancelled) return;
+        const granted = await ensureLocationPermission(); if (!granted || cancelled) return;
         sub = await Location.watchPositionAsync({ distanceInterval: 20 },
           l => updateRiderLocation(route.params.id, { lat: l.coords.latitude, lng: l.coords.longitude }));
       } catch {}
     })();
     return () => { cancelled = true; sub?.remove(); };
   }, [isRider, live]);
-  // the trip is over: stop the background trip tracking (it keeps running if the rider just leaves this screen)
-  useEffect(() => {
-    if (isRider && ride?.riderId === profile.uid && !live) setTracking(profile.uid, { rideId: null });
-  }, [isRider, live, ride?.status]);
 
   if (!ride) return <Screen><Muted>Loading…</Muted></Screen>;
 

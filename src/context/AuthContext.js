@@ -4,10 +4,10 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import { Platform } from 'react-native';
 import { onAuthStateChanged, signInWithCredential, GoogleAuthProvider, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth';
-import { doc, getDoc, setDoc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
+  signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, deleteUser } from 'firebase/auth';
+import { doc, getDoc, setDoc, onSnapshot, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { stopTracking } from '../services/backgroundLocation';
+import { TERMS_VERSION } from '../legal';
 
 WebBrowser.maybeCompleteAuthSession();
 const Ctx = createContext(null);
@@ -40,6 +40,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [googlePromptAsync, setGooglePromptAsync] = useState(null);
   const pendingGoogleRole = useRef(null);
+  const deleting = useRef(false);
   const googleClientId = Platform.OS === 'web' ? process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN
     : Platform.OS === 'android' ? process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
       : Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID : undefined;
@@ -50,17 +51,21 @@ export function AuthProvider({ children }) {
     let unsub = () => {};
     const off = onAuthStateChanged(auth, async u => {
       unsub(); setUser(u || null);
-      if (!u) return setProfile(null);
+      if (!u) { deleting.current = false; return setProfile(null); }
       try {
         const ref = doc(db, 'users', u.uid);
+        const acceptedTerms = (await AsyncStorage.getItem('pendingTerms')) === TERMS_VERSION;
+        await AsyncStorage.removeItem('pendingTerms');
         if (!(await getDoc(ref)).exists()) {
           const role = pendingGoogleRole.current || (await AsyncStorage.getItem('pendingRole')) || 'passenger';
           pendingGoogleRole.current = null;
           const name = (await AsyncStorage.getItem('pendingName')) || u.displayName || '';
           await setDoc(ref, { role, name, email: u.email || '', photoURL: u.photoURL || null, ratingSum: 0, ratingCount: 0,
-            settings: { shareTrip: true, notifications: true }, createdAt: serverTimestamp() });
+            settings: { shareTrip: true, notifications: true }, createdAt: serverTimestamp(),
+            ...(acceptedTerms ? { termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp() } : {}) });
         }
-        unsub = onSnapshot(ref, s => setProfile({ uid: u.uid, ...s.data() }), e => {
+        unsub = onSnapshot(ref, s => { if (!deleting.current) setProfile({ uid: u.uid, ...s.data() }); }, e => {
+          if (deleting.current) return;
           alert(`Could not load your profile: ${e.message}`);
           signOut(auth);
         });
@@ -93,11 +98,26 @@ export function AuthProvider({ children }) {
       await updateProfile(c.user, { displayName: name });
     },
     signInEmail: (email, pw) => signInWithEmailAndPassword(auth, email.trim(), pw),
-    logout: async () => {
-      try { if (user) await stopTracking(user.uid); } catch {}
-      return signOut(auth);
-    },
+    logout: () => signOut(auth),
     save: patch => updateDoc(doc(db, 'users', user.uid), patch),
+    // Permanently removes the profile, the live-position record and the sign-in account.
+    deleteAccount: async () => {
+      const u = auth.currentUser;
+      if (!u) throw new Error('You are not signed in.');
+      const lastSignIn = Date.parse(u.metadata?.lastSignInTime || '') || 0;
+      if (Date.now() - lastSignIn > 4 * 60 * 1000) {
+        throw new Error('For your security, please log out, sign in again, and then delete your account.');
+      }
+      deleting.current = true;
+      try {
+        await deleteDoc(doc(db, 'riderPresence', u.uid)).catch(() => {});
+        await deleteDoc(doc(db, 'users', u.uid));
+        await deleteUser(u);
+      } catch (e) {
+        deleting.current = false;
+        throw e;
+      }
+    },
   };
   return <Ctx.Provider value={value}>
     {Platform.OS !== 'web' && googleClientId ? <GoogleSignInHandler onPromptReady={onPromptReady} /> : null}

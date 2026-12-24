@@ -25,6 +25,8 @@ import Settings from './src/screens/SettingsScreen';
 import Admin from './src/screens/AdminScreen';
 import { StateView } from './src/components/StateView';
 import SOS from './src/screens/SOSScreen';
+import Terms from './src/screens/TermsScreen';
+import { TERMS_VERSION } from './src/legal';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -63,6 +65,7 @@ function Root() {
   }
   if (!user) screens = <Stack.Screen name="SignIn" component={SignIn} />;
   else if (profile.role === 'admin') screens = <Stack.Screen name="Admin" component={Admin} />;
+  else if (profile.termsVersion !== TERMS_VERSION) screens = <Stack.Screen name="Terms" component={Terms} />;
   else if (!profile.detailsDone) screens = <Stack.Screen name="Details" component={Details} />;
   else if (!profile.locationAsked) screens = <Stack.Screen name="Location" component={Location} />;
   else if (!profile.photoStepDone) screens = <Stack.Screen name="Photo" component={Photo} />;

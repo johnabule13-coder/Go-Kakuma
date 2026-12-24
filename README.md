@@ -30,13 +30,13 @@ Rider: onboarding (ID type, ID photo, plate, licence), pending approval, online 
 5. In Google Cloud Console, make sure the OAuth web client used by Firebase has `https://gokakuma-pro.firebaseapp.com/__/auth/handler` as an authorized redirect URI. The web app uses Firebase's popup flow; add `https://www.gokakuma.org` and `https://gokakuma.org` as authorized JavaScript origins if required by the OAuth client.
 
 ## Build the Android app (Google Play)
-Riders on Android keep sharing their location while the screen is off or the app is closed (a foreground service shows a persistent notification). This needs a real build, not Expo Go.
+The phone app shares a rider's location only while the app is open (foreground location only; there is no background tracking). This needs a real build, not Expo Go.
 1. `npm install -g eas-cli`, then `eas login` and `eas init` (once).
 2. Add the build-time values to your Expo project (`.env` is not uploaded): `eas env:create` for each `EXPO_PUBLIC_FIREBASE_*` and `EXPO_PUBLIC_GOOGLE_*` value, for the `preview` and `production` environments.
 3. Maps use free OpenStreetMap (no Google Maps key or billing needed).
 4. Test build you can install on a phone: `eas build --platform android --profile preview`.
 5. Play Store build: `eas build --platform android --profile production`, then `eas submit --platform android`.
-6. Google Play requires, before approving background location: a privacy policy URL, the Data safety form, and the **Location permissions declaration** with a short demo video of the in-app disclosure (shown before the system permission prompt).
+6. Google Play requires: a privacy policy URL (`https://www.gokakuma.org/privacy`), a data deletion URL (`https://www.gokakuma.org/delete-account`), and the Data safety form. See `docs/google-play-answers.md`.
 
 ## Added in this version
 - Map on the request and ride screens (your pickup, and the rider moving toward you).

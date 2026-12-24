@@ -1,25 +1,41 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, ActivityIndicator, Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesome } from '@expo/vector-icons';
-import { Screen, Btn, Field, Muted } from '../components/ui';
+import { Screen, Btn, Field, Muted, Card } from '../components/ui';
+import LegalLinks, { openLegal } from '../components/LegalLinks';
 import { useAuth } from '../context/AuthContext';
+import { TERMS_VERSION, CONTACT_EMAIL } from '../legal';
 import { C } from '../theme';
 
 export default function SignIn() {
   const { signInGoogle, signUpEmail, signInEmail, googleSignInConfigured, googleSignInReady } = useAuth();
   const [role, setRole] = useState('passenger');
   const [mode, setMode] = useState('register');
+  const [agree, setAgree] = useState(false);
   const [f, setF] = useState({ name: '', email: '', pw: '' });
   const set = k => v => setF({ ...f, [k]: v });
+  // Creating an account needs the Terms to be accepted. The accepted version is saved on the new profile.
+  const accepted = async () => {
+    if (!agree) {
+      Alert.alert('Accept the Terms', 'Please tick the box to accept the Terms of Service and Privacy Policy before you continue.');
+      return false;
+    }
+    await AsyncStorage.setItem('pendingTerms', TERMS_VERSION);
+    return true;
+  };
   const continueWithGoogle = async () => {
-    try { await signInGoogle(role); }
+    try { if (!(await accepted())) return; await signInGoogle(role); }
     catch (e) {
       if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return;
       Alert.alert('Could not continue with Google', e.message);
     }
   };
   const go = async () => {
-    try { mode === 'register' ? await signUpEmail(f.name, f.email, f.pw, role) : await signInEmail(f.email, f.pw); }
+    try {
+      if (mode === 'register') { if (!(await accepted())) return; await signUpEmail(f.name, f.email, f.pw, role); }
+      else await signInEmail(f.email, f.pw);
+    }
     catch (e) { Alert.alert('Could not continue', e.message); }
   };
   return (
@@ -27,6 +43,18 @@ export default function SignIn() {
       <Text style={{ color: C.orange, fontWeight: '800', fontSize: 20, marginTop: 24 }}>GO KAKUMA</Text>
       <Text style={{ color: C.text, fontSize: 34, fontWeight: '800' }}>Get around Kakuma, <Text style={{ color: C.orange }}>safely.</Text></Text>
       <Muted>Request a boda boda, offer your fare, share your trip.</Muted>
+      <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: agree }} onPress={() => setAgree(!agree)}
+        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: agree ? C.orange : C.muted, backgroundColor: agree ? C.orange : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+          {agree ? <FontAwesome name="check" size={14} color="#0B0B0C" /> : null}
+        </View>
+        <Text style={{ flex: 1, color: C.muted, fontSize: 14, lineHeight: 20 }}>
+          I am 18 or older and I agree to the{' '}
+          <Text onPress={() => openLegal('terms')} style={{ color: C.orange, textDecorationLine: 'underline' }}>Terms of Service</Text> and{' '}
+          <Text onPress={() => openLegal('privacy')} style={{ color: C.orange, textDecorationLine: 'underline' }}>Privacy Policy</Text>
+          {' '}(needed to create an account).
+        </Text>
+      </TouchableOpacity>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Continue with Google"
@@ -73,6 +101,21 @@ export default function SignIn() {
       <TouchableOpacity onPress={() => setMode(mode === 'register' ? 'login' : 'register')}>
         <Muted style={{ textAlign: 'center' }}>{mode === 'register' ? 'Already have an account? ' : 'New here? '}<Text style={{ color: C.orange, fontWeight: '800' }}>{mode === 'register' ? 'Log in' : 'Register'}</Text></Muted>
       </TouchableOpacity>
+
+      <Card style={{ marginTop: 18 }}>
+        <Text style={{ color: C.text, fontWeight: '800', fontSize: 18 }}>About <Text style={{ color: C.orange }}>GO KAKUMA</Text></Text>
+        <Muted>GO KAKUMA is a ride-request service for boda boda (motorcycle taxi) trips in Kakuma, Turkana County, Kenya. Passengers request a ride and offer a fare; approved riders nearby accept it. You can follow your rider on the map and share your trip with someone you trust.</Muted>
+        <Text style={{ color: C.text, fontWeight: '700', marginTop: 8 }}>How it works</Text>
+        <Muted>1. Sign up and tell us where you are going.</Muted>
+        <Muted>2. Offer a fare. Nearby riders can accept it.</Muted>
+        <Muted>3. Track your rider, ride safely and pay the rider in cash.</Muted>
+        <Text style={{ color: C.text, fontWeight: '700', marginTop: 8 }}>Safety first</Text>
+        <Muted>Riders are checked before they can accept trips. See the rider's photo and plate number, use Share My Trip, and hold SOS to alert your trusted contact. In an emergency call 999 or 112.</Muted>
+        <Text style={{ color: C.text, fontWeight: '700', marginTop: 8 }}>Contact</Text>
+        <Text onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})} style={{ color: C.orange, textDecorationLine: 'underline' }}>{CONTACT_EMAIL}</Text>
+      </Card>
+      <LegalLinks style={{ marginTop: 8, marginBottom: 8 }} />
+      <Muted style={{ textAlign: 'center', fontSize: 12 }}>© 2026 GO KAKUMA · Kakuma, Kenya</Muted>
     </Screen>
   );
 }
