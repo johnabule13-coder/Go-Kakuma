@@ -24,12 +24,7 @@
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION",
         "READ_MEDIA_IMAGES"
-      ],
-      "config": {
-        "googleMaps": {
-          "apiKey": "YOUR_ANDROID_MAPS_API_KEY"
-        }
-      }
+      ]
     },
     "web": {
       "bundler": "metro"
