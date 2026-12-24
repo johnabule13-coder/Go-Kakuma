@@ -18,12 +18,12 @@
     "android": {
       "package": "com.gokakuma.app",
       "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION",
-        "READ_MEDIA_IMAGES"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.READ_MEDIA_IMAGES"
       ]
     },
     "web": {
@@ -42,10 +42,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "GO KAKUMA needs access to your photos so you can choose a profile picture."
+          "photosPermission": "GO KAKUMA needs access to your photos so you can choose a profile picture.",
+          "microphonePermission": false
         }
       ],
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5a4c77d0-74b0-4081-a026-15c55762e38e"
+      }
+    },
+    "owner": "avillasjohn"
   }
 }
