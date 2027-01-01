@@ -5,7 +5,8 @@ body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 -apple-
 a { color:var(--orange); }
 header.site { border-bottom:1px solid var(--border); background:var(--bg); position:sticky; top:0; z-index:5; }
 header.site .in { max-width:860px; margin:0 auto; padding:14px 20px; display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; justify-content:space-between; }
-header.site .brand { font-weight:800; font-size:20px; color:var(--orange); text-decoration:none; letter-spacing:.3px; }
+header.site .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; color:var(--orange); text-decoration:none; letter-spacing:.3px; }
+header.site .brand img { height:44px; width:auto; display:block; }
 header.site nav { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:14px; }
 header.site nav a { color:var(--muted); text-decoration:none; }
 header.site nav a:hover, header.site nav a[aria-current] { color:var(--text); }

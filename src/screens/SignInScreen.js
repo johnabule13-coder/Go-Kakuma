@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, ActivityIndicator, Linking, Image } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesome } from '@expo/vector-icons';
 import { Screen, Btn, Field, Muted, Card } from '../components/ui';
@@ -40,7 +40,7 @@ export default function SignIn() {
   };
   return (
     <Screen style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-      <Text style={{ color: C.orange, fontWeight: '800', fontSize: 20, marginTop: 24 }}>GO KAKUMA</Text>
+      <Image source={require('../../assets/logo.png')} accessibilityLabel="GO KAKUMA" resizeMode="contain" style={{ width: 200, height: 88, marginTop: 16, alignSelf: 'flex-start' }} />
       <Text style={{ color: C.text, fontSize: 34, fontWeight: '800' }}>Get around Kakuma, <Text style={{ color: C.orange }}>safely.</Text></Text>
       <Muted>Request a boda boda, offer your fare, share your trip.</Muted>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: agree }} onPress={() => setAgree(!agree)}
