@@ -115,7 +115,7 @@ export default function SignIn() {
         <Text onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})} style={{ color: C.orange, textDecorationLine: 'underline' }}>{CONTACT_EMAIL}</Text>
       </Card>
       <LegalLinks style={{ marginTop: 8, marginBottom: 8 }} />
-      <Muted style={{ textAlign: 'center', fontSize: 12 }}>© 2026 GO KAKUMA · Kakuma, Kenya</Muted>
+      <Muted style={{ textAlign: 'center', fontSize: 12 }}>© 2027 GO KAKUMA · Kakuma, Kenya</Muted>
     </Screen>
   );
 }
